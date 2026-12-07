@@ -457,6 +457,24 @@ My direction: "clean up the commits, not sure why there are 10k" and then "remov
 
 My direction: "the lighting panel is extremely tight; it should adhere to the same design system that designed the floor and walls panel". The assistant compared screenshots of the two panels, rebuilt the lighting panel from the same cards, folds and choice rows, and checked each control in a headless browser.
 
+### The logo is the tab icon (25 Nov, 7:58 pm), AI-generated
+
+- New: `public/favicon.svg`. Changed: `index.html`.
+
+My direction: "make the favicon of the app the logo that shows up in the nav bar". The assistant copied the four strokes of the logo into an icon file, added a white version for dark tab bars, and checked it at tab sizes.
+
+### Accounts checked against the real Firebase (6 Dec, 9:00 pm), AI-generated
+
+- Changed: `AGENTS.md`, `README.md`. No code.
+
+My direction: "is the firebase set up? i want to be able to create accounts and use them. the keys should already be in". The assistant checked the keys and the project's sign-in and database settings, ran a sign-up, save and fresh-browser login with a throwaway account in Chrome, traced a slow first load to the 3D scene blocking the page under software graphics, and deleted the test accounts afterwards.
+
+### Accounts on the live site (6 Dec, 10:10 pm), AI-generated
+
+- Changed: `.github/workflows/deploy.yml`, `AGENTS.md`, `README.md`. Added the repository secret `FIREBASE_CONFIG`.
+
+My direction: "use the github secret and commit and push. i added the domain". The assistant stored the keys file as a repository secret with the GitHub command line, added a workflow step that writes it into `src/firebaseConfig.js` before the build, pushed, and checked sign-up on the live site.
+
 ## Chat transcript
 
 TODO: paste the share link or exported transcript of the Claude conversation here.

@@ -954,6 +954,44 @@ project continues.
   `npm run build` passes. The glass contrast was not measured again, because the panel uses
   only parts that were already on glass.
 
+### The logo is the tab icon (25 Nov, 7:58 pm)
+
+- **What I asked.** The browser tab should show the logo from the top bar. Before this it
+  showed the browser's blank page icon.
+- **How.** `public/favicon.svg` draws the same four strokes as `components/Logo.jsx` in ink,
+  in a square box. When the browser's tabs are dark it draws them in white. `index.html`
+  links to it, and the Pages build points the link at `/apt-studio/favicon.svg`.
+- **Checked.** Drawn at 16, 32 and 64 px on white, light grey and dark tab colours. At 16 px
+  the strokes are thin and the shape still reads.
+
+### Accounts checked against the real Firebase (6 Dec, 9:00 pm)
+
+- **What I asked.** Is Firebase set up, so I can create accounts and use them.
+- **Answer.** Yes, on my Mac. The keys are in `src/firebaseConfig.js`, email and password
+  sign-in is on, and the database rules let each person read only their own home.
+- **How it was checked.** A test in Chrome signed up a throwaway account, added an armchair,
+  and saw "Your home is saved to this account". A second browser with nothing stored logged
+  in and got the armchair back. Firestore held the home and one room. The test account and
+  its documents were deleted afterwards.
+- **Speed.** With the graphics card on, the saved room shows about 2 seconds after Log in.
+  With software graphics it took about 9 seconds, because building the 3D room keeps the
+  page busy and the saved room waits behind it.
+- **Not on the live site yet.** The GitHub Pages build has no Firebase keys, and
+  `shjiex.github.io` is not on the list of addresses Firebase accepts, so accounts work on
+  `localhost` only for now.
+- **No code changed.** A trial with Firestore Lite was undone because it made no difference.
+
+### Accounts on the live site (6 Dec, 10:10 pm)
+
+- **What I asked.** Use a GitHub secret for the Firebase keys, then commit and push. I added
+  `shjiex.github.io` to the addresses Firebase accepts.
+- **What changed.** The keys file is stored in the repository's secrets as `FIREBASE_CONFIG`.
+  The deploy workflow writes it back into `src/firebaseConfig.js` just before the build, so
+  the site at https://shjiex.github.io/apt-studio/ can sign people up and save to their
+  account. The file itself stays out of the repository.
+- **If the secret is removed.** The step writes nothing and the site works as before,
+  without accounts.
+
 ## Components
 
 | Component | What it does |

@@ -22,6 +22,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The Firebase keys file is kept out of the repository. Its contents are stored as
+      # the repository secret FIREBASE_CONFIG, and this step writes them back into
+      # src/firebaseConfig.js so the site can log people in and save to their account.
+      # With no secret set, the file is left out and the site runs in visitor mode.
+      - name: Write the Firebase keys file
+        env:
+          FIREBASE_CONFIG: ${{ secrets.FIREBASE_CONFIG }}
+        run: |
+          if [ -n "$FIREBASE_CONFIG" ]; then
+            printf '%s\n' "$FIREBASE_CONFIG" > src/firebaseConfig.js
+          fi
       # the site sits under /apt-studio/, so every address in the build starts with that
       - run: npx vite build --base=/apt-studio/
       # GitHub Pages serves 404.html for an address it has no file for, such as

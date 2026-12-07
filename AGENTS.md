@@ -281,7 +281,7 @@ jobs:
         uses: actions/deploy-pages@v4
 ```
 
-A Pages build made this way has no `src/firebaseConfig.js`, so it runs in visitor mode. Accounts on the hosted site would need that file written at build time (for example from a repository secret) and `shjiex.github.io` added under Authentication > Settings > Authorized domains.
+Since 6 Dec the workflow also has a step, before the build, that writes `src/firebaseConfig.js` from the repository secret `FIREBASE_CONFIG` (the whole file, set with `gh secret set FIREBASE_CONFIG < src/firebaseConfig.js`), so the hosted site has accounts. `shjiex.github.io` is under Authentication > Settings > Authorized domains (the owner added it on 6 Dec). With the secret removed, the step writes nothing and the site falls back to visitor mode.
 
 ### Firebase (the project exists since 22 Nov, one step is left)
 
@@ -293,13 +293,13 @@ The Firebase project was created in the owner's Google account on 22 Nov at abou
 | Web app | `Apt Studio web`, registered. Firebase Hosting is not set up. |
 | Authentication | Email/Password is on. No other provider. |
 | Firestore | The `(default)` database, location `nam5`, production mode. The rules in `firestore.rules` are published. Backups are off (they need the paid plan). |
-| Config in the code | **Not pasted yet.** `src/firebaseConfig.js` still holds `PASTE_HERE`, so the app runs in visitor mode. The agent's browser tool refused to read the key out of the console page, so this step is the owner's. |
+| Config in the code | **Pasted on the owner's Mac since 23 Nov** (`src/firebaseConfig.js`, gitignored). Checked end to end on 6 Dec, 9 pm against the real project with a throwaway account: sign up, add a piece, the account menu says saved, Firestore holds `users/<uid>` and one room document, a fresh browser logs in and gets the room back, then the test account and its documents were deleted. On the M4 graphics card the saved room appeared about 2 s after Log in. With software graphics it took about 9 s, because building the 3D workspace blocks the main thread and the Firestore reply waits behind it. Since 6 Dec the GitHub Pages build writes the config from the repository secret `FIREBASE_CONFIG`, so accounts work on the hosted site too |
 
 What is left, in order:
 
 1. Open https://console.firebase.google.com/project/apt-studio-cb84e/settings/general, scroll to "Your apps", copy the `firebaseConfig` object, and paste its values into `src/firebaseConfig.js` (copy `src/firebaseConfig.example.js` first if the file is missing). The file is gitignored on purpose.
-2. Run the app, sign up, change the room, reload, sign in on another browser, and check `users/<uid>` and `users/<uid>/rooms/*` in the console. Logging in and saving are written and wired, but auth was only ever tested against the Firebase Auth emulator and **Firestore save and load has never been run at all**. Expect to fix things the first time. Watch for a room with large floor or wall photos passing the 1 MB document limit.
-3. For accounts on a hosted build, the config has to be present at build time and the host (for example `shjiex.github.io`) has to be added under Authentication > Settings > Authorized domains. `localhost` is allowed already. A Firebase web config is not a secret (the rules protect the data), so committing it is a fair choice for a class project. It is the owner's call.
+2. Run the app, sign up, change the room, reload, sign in on another browser, and check `users/<uid>` and `users/<uid>/rooms/*` in the console. Logging in and saving are written and wired, and since 6 Dec sign-up, save and load have been run once against the real project (see the table above). Watch for a room with large floor or wall photos passing the 1 MB document limit.
+3. Done on 6 Dec for GitHub Pages: the owner chose a repository secret over committing the file, and added `shjiex.github.io` to the authorized domains. If the keys ever change, run `gh secret set FIREBASE_CONFIG < src/firebaseConfig.js` again and rerun the workflow. Another host would need its own address added the same way.
 
 ### Pinterest
 
@@ -321,7 +321,7 @@ Never verified by anyone:
 
 - The Realistic picture and the glass on a real graphics card.
 - The hosted demo from inside its page.
-- Firestore save and load. Real Pinterest images in the app.
+- Real Pinterest images in the app. (Firestore save and load were checked on 6 Dec.)
 - `npm install` and `npm run dev` on his Mac. The pipeline on macOS.
 - Whole-object outlines beyond six images, and the rug-under-a-table case.
 - A real phone scan. The app does not read scan output.
@@ -379,7 +379,7 @@ The workspace was laid out again from the owner's Figma frame 216:4506. Where an
 
 **Units.** `units` is `'metric'` or `'imperial'` (saved as `apt-studio-units`). Stored values stay in metres.
 
-**Pages, 12:25 pm on 23 Nov.** The owner said "yes to Pages". `.github/workflows/deploy.yml` is in the repository, `main` was moved forward to the branch (fast-forward), and Settings > Pages > Source is GitHub Actions. Every push to `main` builds and publishes https://shjiex.github.io/apt-studio/. The site runs in visitor mode because `src/firebaseConfig.js` is not in the repository. Rule 9 in section 3 now covers only `src/firebaseConfig.js` and `pipeline/models`.
+**Pages, 12:25 pm on 23 Nov.** The owner said "yes to Pages". `.github/workflows/deploy.yml` is in the repository, `main` was moved forward to the branch (fast-forward), and Settings > Pages > Source is GitHub Actions. Every push to `main` builds and publishes https://shjiex.github.io/apt-studio/. The site ran in visitor mode until 6 Dec, when the workflow started writing `src/firebaseConfig.js` from the secret `FIREBASE_CONFIG` (section 11). Rule 9 in section 3 now covers only `src/firebaseConfig.js` and `pipeline/models`.
 
 **5:25 am on 23 Nov.** `ShopList` lists every piece that is not marked Own as a row; a row with no link or price has a tag button that calls `onSelect(piece.id)` (wired to `setSelectedId` through `SidePanel`'s `onSelectPiece`). The score card on the stage has `max-height: calc(100cqh - 96px)`.
 
