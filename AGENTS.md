@@ -88,7 +88,8 @@ Without `src/firebaseConfig.js` the app runs in visitor mode: everything works, 
 | `components/MoodboardPanel.jsx` | The moodboard column: pins, the frame round the one target object, "Add this … in 3D", search |
 | `components/PinterestImport.jsx` | Dialog to connect a public Pinterest board by its link |
 | `components/FoundFurniture.jsx` | "Your furniture": pieces found in a photo of your own room, with outlines and a keep box per piece |
-| `components/PlanRooms.jsx` | Take a room's size from a floor plan picture |
+| `components/PlanTrace.jsx`, `MiniPlan.jsx` | Trace an apartment over a floor plan picture (outline, inner walls, areas), and the small plan drawn on an example card |
+| `lib/shape.js` | The outline of an apartment that is not a rectangle: corners, missing corners, inner walls, wall gaps, tracing helpers |
 | `components/RoomSetup.jsx`, `RoomTabs.jsx` | The room dialog (name, kind, size) and the tabs for the rooms of a home |
 | `components/ShopList.jsx` | The shop list: pieces with links, prices and a total |
 | `components/DownloadMenu.jsx` | Download a picture (PNG) or the room file (JSON, read by `pipeline/render_room.py`) |
@@ -374,6 +375,8 @@ Branch `glass-everywhere`, cut from `main` at `dfb2509`. `main` was not moved.
 - **Tile pictures.** Every entry with `baseType` has its own `/furniture/<type>.png`. `render_tiles.py` now also draws every size of a piece that comes in several sizes, from the model file. The hosted demo's `src/demoFiles.json` does not list the new pictures.
 - **Any angle.** `piece.rotation` is any whole number of degrees from 0 to 359. `getFootprint` in `lib/room.js` returns the wall-aligned box around the turned piece. `frontOf` in `lib/fengshui.js` uses the nearest quarter turn.
 - **Hover.** `.tile:hover .tile__face` rises 4 px.
+
+**Apartment outline, 12:40 am on 7 Dec (same branch).** `lib/shape.js` is new and holds everything about a room that is not a plain rectangle. `room.size` may have `shape` (corners as `[u, v]` fractions of width and length, right angles only), `inner` (walls `{ id, a, b }` in the same fractions) and `areas` (`{ id, name, kind, at }`). Without `shape` a room is a rectangle as before, and `width` and `length` are always the box round the outline, so the camera, the size arrows and `clampToRoom` are unchanged. `cutOuts(room)` are the parts of that box that are not floor; `offTheFloor(box, room)` is what `getFit` and the walkway check use. In `Room3D.jsx` the floor is a `ShapeGeometry`, `Wall` leaves a gap where `wallGaps(name, room)` says the outline does not run along an outer wall (a gap is handed to `wallBlocks` as a floor-to-ceiling opening, and `wallBlocks` now cuts an opening off at the wall's ends), and `PlainWall` draws `stepWalls(room)` and the inner walls. `PlanTrace.jsx` replaced `PlanRooms.jsx`. `data/examples.js` lists the examples and `data/moreExamples.js` holds Full living room and College apartment. Not done: slanted walls, openings on inner or step walls, wall decor on them, standing in the Inside view is not kept off inner walls, `pipeline/render_room.py` does not read `shape`.
 
 ## What changed on 23 Nov (read this before the older sections)
 

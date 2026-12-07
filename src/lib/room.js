@@ -3,6 +3,7 @@
 // x runs across the room (width) and z runs front to back (length).
 
 import { getItem, hangsOnWall, kindOfType, sizeOf } from '../data/catalog.js';
+import { hasShape, offTheFloor, shapeArea } from './shape.js';
 
 export const DEFAULT_ROOM = {
   width: 3.6,
@@ -149,17 +150,20 @@ export function doorZone(door, room) {
 export function wallBlocks(length, height, openings, extra) {
   const sorted = [...openings].sort((a, b) => a.u - a.half - (b.u - b.half));
   const blocks = [];
-  let cursor = -length / 2 - extra;
+  const start = -length / 2 - extra;
+  const end = length / 2 + extra;
+  let cursor = start;
   for (const opening of sorted) {
-    const from = opening.u - opening.half;
-    const to = opening.u + opening.half;
-    if (from < cursor) continue; // overlaps the window before it: leave it out
+    // an opening that reaches past the end of the wall is cut off there
+    const from = Math.max(opening.u - opening.half, start);
+    const to = Math.min(opening.u + opening.half, end);
+    if (from < cursor - 0.0001) continue; // overlaps the window before it: leave it out
     if (from > cursor) blocks.push([cursor, from, 0, height]); // full-height wall up to the window
     if (opening.bottom > 0) blocks.push([from, to, 0, opening.bottom]); // under the window
     if (opening.top < height) blocks.push([from, to, opening.top, height]); // over the window
     cursor = to;
   }
-  blocks.push([cursor, length / 2 + extra, 0, height]);
+  if (cursor < end) blocks.push([cursor, end, 0, height]);
   return blocks;
 }
 
@@ -292,6 +296,9 @@ export function getFit(piece, pieces, room) {
   if (liesFlat(piece)) return 'fits';
   const onWall = hangsOnWall(piece.type);
   if (!onWall && coversDoor(piece, room)) return 'blocked';
+  // In an apartment with its own outline, a piece is also blocked where it stands
+  // over a missing corner of the outline or across an inner wall.
+  if (!onWall && offTheFloor({ x: piece.x, z: piece.z, ...getFootprint(piece) }, room)) return 'blocked';
   if (onWall && coversOpening(piece, room)) return 'blocked';
   let closest = Infinity;
   for (const other of pieces) {
@@ -353,6 +360,7 @@ function firstSpotWhere(type, rotation, wanted, pieces, room) {
 
 // Floor area in square metres, rounded to one decimal.
 export function getArea(room) {
+  if (hasShape(room)) return shapeArea(room); // an outline that is not a rectangle has less floor
   return Math.round(room.width * room.length * 10) / 10;
 }
 

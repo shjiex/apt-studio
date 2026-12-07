@@ -8,6 +8,7 @@ import { doorOpening, getFit, getFootprint, getWallDistances, openingOf, wallBlo
 import { bulbIntensity, bulbOf, fixedLightPoints, getSun, kelvinToColor, lightOutput } from '../lib/light.js';
 import { asset } from '../lib/paths.js';
 import { formatLength } from '../lib/units.js';
+import { hasShape, isOpenFloor, overGap, shapePoints, stepWalls, toMetres, wallGaps } from '../lib/shape.js';
 
 // The room is ONE 3D scene. "2D" is that scene seen from straight above and
 // "3D" is the same scene seen from a lower angle. Nothing is drawn twice.
@@ -72,9 +73,15 @@ function SoftLight({ daylight, strength }) {
 // Moves the camera between the top view and the angled view.
 // Where you stand in the inside view: the front right corner, half a metre from each wall, at eye height.
 // `stand` is the spot on the floor you clicked to stand on, if you have clicked one.
+// In an apartment with its own outline that corner may be missing, so the other
+// three corners are tried in turn and the first one with open floor is used.
 function standingPoint(room, stand) {
   if (stand) return new THREE.Vector3(stand.x, 1.5, stand.z);
-  return new THREE.Vector3(room.width / 2 - 0.5, 1.5, room.length / 2 - 0.5);
+  const x = room.width / 2 - 0.5;
+  const z = room.length / 2 - 0.5;
+  const corners = [[x, z], [-x, z], [x, -z], [-x, -z]];
+  const [standX, standZ] = corners.find(([cornerX, cornerZ]) => isOpenFloor(cornerX, cornerZ, room, 0.3)) || corners[0];
+  return new THREE.Vector3(standX, 1.5, standZ);
 }
 
 function CameraRig({ view, room, zoom, orbit, look, stand }) {
@@ -344,14 +351,24 @@ function WallSkin({ wall, photo, size, start }) {
 function Wall({ name, room, mode, inside, plan, daylight, wall, wallPhoto, onGrab, onEdit }) {
   const frame = wallFrame(name, room);
   const extra = name === 'back' || name === 'front' ? WALL : 0; // these two also cover the corners
-  const openings = room.windows.filter((win) => win.wall === name).map((win) => openingOf(win, room));
+  // In an apartment with its own outline, part of this wall may not be there: the
+  // stretch beside a missing corner. `gaps` are those stretches. A window or door
+  // that would sit over one is left out.
+  const gaps = wallGaps(name, room);
+  const openings = room.windows
+    .filter((win) => win.wall === name)
+    .map((win) => openingOf(win, room))
+    .filter((opening) => !overGap(opening, gaps));
   // Each door as the wall sees it, plus which edge its hinge is on (-1 the left edge
   // as you face the wall from inside, 1 the right) and whether it is shut.
   const doors = room.doors
     .filter((door) => door.wall === name)
-    .map((door) => ({ ...doorOpening(door, room), side: door.hinge === 'right' ? 1 : -1, shut: Boolean(door.shut) }));
-  // The wall is solid everywhere except at its windows and its doorways.
-  const blocks = wallBlocks(frame.length, room.height, [...openings, ...doors], extra);
+    .map((door) => ({ ...doorOpening(door, room), side: door.hinge === 'right' ? 1 : -1, shut: Boolean(door.shut) }))
+    .filter((door) => !overGap(door, gaps));
+  // The wall is solid everywhere except at its windows, its doorways and its gaps.
+  // A gap is handed over as an opening that runs from the floor to the ceiling.
+  const holes = gaps.map((gap) => ({ ...gap, bottom: 0, top: room.height }));
+  const blocks = wallBlocks(frame.length, room.height, [...openings, ...doors, ...holes], extra);
 
   // The grip for one window or door: a box around its place on the wall that you
   // cannot see, and on top of it a dark dot in a white ring that you can, so it is
@@ -401,12 +418,15 @@ function Wall({ name, room, mode, inside, plan, daylight, wall, wallPhoto, onGra
 
   return (
     <group position={frame.position} rotation={[0, frame.turn, 0]}>
-      {mode === 'low' && (
-        <mesh position={[0, 0.06, -WALL / 2]}>
-          <boxGeometry args={[frame.length + extra * 2, 0.12, WALL]} />
-          <meshStandardMaterial color={TRIM_COLOR} roughness={0.95} />
-        </mesh>
-      )}
+      {/* A lowered wall is a rim 12 cm high. It is drawn in the same stretches as the
+          wall's floor-level blocks, so it also stops at a gap in the outline. */}
+      {mode === 'low' &&
+        wallBlocks(frame.length, room.height, holes, extra).map(([from, to]) => (
+          <mesh key={`rim-${from}`} position={[(from + to) / 2, 0.06, -WALL / 2]}>
+            <boxGeometry args={[to - from, 0.12, WALL]} />
+            <meshStandardMaterial color={TRIM_COLOR} roughness={0.95} />
+          </mesh>
+        ))}
 
       {blocks.map(([from, to, bottom, top]) =>
         mode === 'real' ? (
@@ -610,6 +630,67 @@ function Wall({ name, room, mode, inside, plan, daylight, wall, wallPhoto, onGra
   );
 }
 
+// A straight wall with no windows in it, from `a` to `b` (metres, as { x, z }).
+// The apartment's own outline uses it for the walls round a missing corner, and
+// the inner walls between areas use it too.
+// `shift` moves the wall sideways by that many metres (the outline's walls stand
+// just outside the floor, an inner wall stands on its line).
+// `mode` is 'real' for full height or 'low' for a rim you can see over. A low wall
+// keeps an unseen full-height block, so it still stops the sun.
+function PlainWall({ a, b, shift, mode, height, color }) {
+  const runsAcross = Math.abs(a.z - b.z) < 0.001; // left to right on the plan
+  const long = (runsAcross ? Math.abs(a.x - b.x) : Math.abs(a.z - b.z)) + WALL; // a little longer, to close the corners
+  const size = (tall) => (runsAcross ? [long, tall, WALL] : [WALL, tall, long]);
+  const middle = (tall) => [(a.x + b.x) / 2 + (runsAcross ? 0 : shift), tall / 2, (a.z + b.z) / 2 + (runsAcross ? shift : 0)];
+  if (mode === 'real') {
+    return (
+      <mesh position={middle(height)} castShadow receiveShadow>
+        <boxGeometry args={size(height)} />
+        <meshStandardMaterial color={color} roughness={0.95} />
+      </mesh>
+    );
+  }
+  return (
+    <>
+      <mesh position={middle(0.12)}>
+        <boxGeometry args={size(0.12)} />
+        <meshStandardMaterial color={TRIM_COLOR} roughness={0.95} />
+      </mesh>
+      <mesh userData={{ helper: true }} position={middle(height)} castShadow>
+        <boxGeometry args={size(height)} />
+        <meshBasicMaterial colorWrite={false} depthWrite={false} />
+      </mesh>
+    </>
+  );
+}
+
+// The name of an area (Bathroom, Bedroom) painted on a small label for the plan.
+function makeAreaLabel(text) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#0F0F0E';
+  ctx.font = '600 44px "Host Grotesk", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function AreaName({ area, room }) {
+  const label = useMemo(() => makeAreaLabel(area.name), [area.name]);
+  const spot = toMetres(area.at, room);
+  return (
+    <mesh userData={{ helper: true }} rotation={[-Math.PI / 2, 0, 0]} position={[spot.x, 0.02, spot.z]} renderOrder={2}>
+      <planeGeometry args={[2.4, 0.45]} />
+      <meshBasicMaterial map={label} transparent depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
 // `inside` is true for the inside view: all four walls stand at full height and the room has a ceiling.
 function RoomShell({ room, lowWalls, daylight, surfaces, inside, plan, onGrab, onEdit }) {
   const { width, length, height } = room;
@@ -617,10 +698,29 @@ function RoomShell({ room, lowWalls, daylight, surfaces, inside, plan, onGrab, o
   const wall = surfaces.wall;
   const wallPhoto = usePhotoTexture(wall.kind === 'photo' ? wall.photo : null);
 
+  // The floor. A plain room is one flat rectangle. An apartment with its own outline
+  // is a flat shape cut along that outline. The shape is drawn on a sheet standing
+  // upright and then laid down, which is why z goes in as -z. Its picture is
+  // stretched over the whole rectangle, the same as on the plain floor, so the
+  // boards line up either way.
+  const floorShape = useMemo(() => {
+    if (!hasShape(room)) return null;
+    const outline = new THREE.Shape(shapePoints(room).map((point) => new THREE.Vector2(point.x, -point.z)));
+    const flat = new THREE.ShapeGeometry(outline);
+    const place = flat.attributes.position;
+    const picture = flat.attributes.uv;
+    for (let i = 0; i < place.count; i += 1) {
+      picture.setXY(i, place.getX(i) / width + 0.5, place.getY(i) / length + 0.5);
+    }
+    return flat;
+    // the outline is a list, so it is compared by its text
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(room.shape), width, length]);
+
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[width, length]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow geometry={floorShape || undefined}>
+        {!floorShape && <planeGeometry args={[width, length]} />}
         <meshStandardMaterial
           key={floor.normal ? 'oak' : 'photo'}
           map={floor.colour}
@@ -650,6 +750,41 @@ function RoomShell({ room, lowWalls, daylight, surfaces, inside, plan, onGrab, o
           onEdit={onEdit}
         />
       ))}
+
+      {/* The walls round a missing corner of the outline. From outside they are low
+          rims, like the inner walls, so a wall in the middle of the picture never
+          hides the floor behind it. Inside the room they stand at full height. */}
+      {stepWalls(room).map((step) => {
+        const outward = step.out === 'back' || step.out === 'left' ? -1 : 1;
+        return (
+          <PlainWall
+            key={step.id}
+            a={step.a}
+            b={step.b}
+            shift={(outward * WALL) / 2}
+            mode={inside ? 'real' : 'low'}
+            height={height}
+            color={wall.color}
+          />
+        );
+      })}
+
+      {/* The inner walls between areas. From outside they are always low, so you can
+          see into every area. A doorway is simply a place where no inner wall was drawn. */}
+      {(room.inner || []).map((line) => (
+        <PlainWall
+          key={line.id}
+          a={toMetres(line.a, room)}
+          b={toMetres(line.b, room)}
+          shift={0}
+          mode={inside ? 'real' : 'low'}
+          height={height}
+          color={wall.color}
+        />
+      ))}
+
+      {/* On the plan, the name of each area is written on its floor. */}
+      {plan && (room.areas || []).map((area) => <AreaName key={area.id} area={area} room={room} />)}
 
       {inside ? (
         <>

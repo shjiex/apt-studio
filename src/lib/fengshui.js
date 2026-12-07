@@ -15,6 +15,7 @@
 
 import { getItem, hangsOnWall, sizeOf } from '../data/catalog.js';
 import { coversDoor, doorInRoom, getFootprint, getWallDistances, windowInRoom, liesFlat } from './room.js';
+import { isOpenFloor } from './shape.js';
 
 // 'bed', 'desk' and so on, also for furniture made from a moodboard image.
 function kindOf(piece) {
@@ -142,6 +143,7 @@ function walkableTo(target, solid, room) {
   const isOpen = (spot) =>
     Math.abs(spot.x) <= room.width / 2 - keep + 0.001 &&
     Math.abs(spot.z) <= room.length / 2 - keep + 0.001 &&
+    isOpenFloor(spot.x, spot.z, room, keep - 0.02) && // not over a missing corner or an inner wall
     !solid.some((piece) => near(piece, spot, keep - 0.001));
 
   const open = [];

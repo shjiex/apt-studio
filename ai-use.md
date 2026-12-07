@@ -463,6 +463,13 @@ My direction: "the lighting panel is extremely tight; it should adhere to the sa
 
 My direction: "all components should use the Liquid Glass look, finishes should actually work (because they don't on all 3d models), the top light shouldn't be visible, when viewing the 3d render from above, remove the realistic part because it takes way too long, have the images for different sizes of furniture actually look different as well", then "users should also be able to rotate items in specific angles rather than just 90 degrees" and "change the hover state so that on hover of furniture it lifts up a little bit like it did before". The assistant asked which change I meant for Realistic and I chose off by default in the Inside view. It made the changes, drew the new tile pictures with the project's own tile script, and measured the contrast of the new glass in a headless browser.
 
+### An apartment with its own outline, a floor plan you trace, and two more example rooms (7 Dec, 12:40 am), AI-generated
+
+- New: `lib/shape.js`, `components/PlanTrace.jsx`, `components/MiniPlan.jsx`, `data/examples.js`, `data/moreExamples.js`, `tests/logic/check-examples.mjs`, `tests/headless/shoot-trace.py`.
+- Changed: `components/Room3D.jsx`, `components/RoomSetup.jsx`, `pages/Workspace.jsx`, `App.jsx`, `lib/room.js`, `lib/fengshui.js`, `styles/app.css`, `styles/example-room.css`. Removed: `components/PlanRooms.jsx`.
+
+My direction: "it should actually mainly support apartment rooms that aren't necessarily perfect rectangles and can adapt to images of floor plans. apartment rooms should be able to include multiple subrooms like a bathroom as well", then "also create more example rooms such as one living room with a very comphrensive amount of furniture that shows how far you can push the app, then something more relatable like a college apartment". The assistant asked four questions first and I chose right-angle walls, tracing over the picture, areas inside one plan, and a first version today. It wrote the outline maths, the tracing dialog and the two examples, and checked them with a logic test and a headless browser.
+
 ## Chat transcript
 
 TODO: paste the share link or exported transcript of the Claude conversation here.

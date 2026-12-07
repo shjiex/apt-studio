@@ -22,7 +22,7 @@ async def main():
         await pg.goto('http://localhost:4173/'); await pg.wait_for_timeout(2500)
 
         # The words on a glass surface, measured against the surface near its bottom
-        # edge, where its sheen is thinnest. `paint` is a colour to put behind the
+        # left corner, where its sheen is thinnest. `paint` is a colour to put behind the
         # surface first, or None to measure the surface as it stands on the page.
         async def words(label, surface, text, paint=None):
             if paint:
@@ -31,7 +31,8 @@ async def main():
             el = pg.locator(text).first
             if await el.count() == 0: r[label] = 'not found'; return
             box = await pg.locator(surface).first.bounding_box()
-            png = await pg.screenshot(clip={'x': box['x']+box['width']/2, 'y': box['y']+box['height']-14, 'width': 4, 'height': 4})
+            # 20 px in from the left edge is inside the surface's padding, where nothing is drawn on it
+            png = await pg.screenshot(clip={'x': box['x']+20, 'y': box['y']+box['height']-40, 'width': 4, 'height': 4})
             ink = parse(await el.evaluate('el => getComputedStyle(el).color'))
             r[label] = contrast(Image.open(io.BytesIO(png)).convert('RGB').getpixel((1,1)), ink)
         # The sections sit on the light page and nowhere else, so they are measured as they stand.

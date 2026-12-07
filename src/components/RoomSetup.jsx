@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import Button from './Button.jsx';
 import Icon from './Icon.jsx';
 import NumberField from './NumberField.jsx';
-import { EXAMPLE_ROOM } from '../data/exampleRoom.js';
+import MiniPlan from './MiniPlan.jsx';
+import { EXAMPLES } from '../data/examples.js';
 import { asset } from '../lib/paths.js';
 import { formatRoom } from '../lib/room.js';
 import { ROOM_KINDS, kindOf } from '../lib/rooms.js';
@@ -25,11 +26,14 @@ function sizeToText(size, units) {
 // The room dialog: what kind of room it is, its name and its size.
 // With `entry` it edits that room. Without it, it makes a new one.
 // The link under the fields opens the floor plan picker instead.
-// A new room can also start from the example (data/exampleRoom.js): `onUseExample`
-// is called when the person presses "Open the example room".
+// A new room can also start from an example (data/examples.js): `onUseExample`
+// is called with the example's id when the person presses its Open button.
 // `units` is 'metric' or 'imperial'. The room is always saved in metres.
-function RoomSetup({ entry, units, onSave, onCancel, onUsePlan, onRemove, onUseExample }) {
+function RoomSetup({ entry, units, onSave, onCancel, onUsePlan, onRemove, onUseExample, onPlain }) {
   const isNew = !entry;
+  // Each example with its room made once, so the dialog can show its size, count its
+  // pieces and draw its small plan. useMemo keeps the list from being made again on every key press.
+  const examples = useMemo(() => EXAMPLES.map((example) => ({ ...example, room: example.make() })), []);
   const start = entry || { name: 'Living room', kind: 'living', size: kindOf('living').size };
   const [kind, setKind] = useState(start.kind);
   const [name, setName] = useState(start.name);
@@ -122,8 +126,14 @@ function RoomSetup({ entry, units, onSave, onCancel, onUsePlan, onRemove, onUseE
         {!isNew && (
           <div className="dialog__links">
             <Button variant="secondary" size="sm" icon="image" onClick={onUsePlan}>
-              Size from a floor plan
+              Trace a floor plan
             </Button>
+            {/* A room that has its own outline can go back to a plain rectangle. */}
+            {entry.size.shape && (
+              <Button variant="secondary" size="sm" onClick={onPlain}>
+                Back to a rectangle
+              </Button>
+            )}
             {onRemove && (
               <Button variant="secondary" size="sm" icon="trash" aria-label="Remove this room" title="Remove this room" onClick={onRemove} />
             )}
@@ -139,22 +149,35 @@ function RoomSetup({ entry, units, onSave, onCancel, onUsePlan, onRemove, onUseE
           </Button>
         </div>
 
-        {/* Only when making a new room: a furnished example to open instead of typing a size. */}
+        {/* Only when making a new room: furnished examples to open instead of typing a size. */}
         {isNew && onUseExample && (
           <section className="example-room" aria-labelledby="example-room-title">
-            <p className="example-room__lead">Or start from an example</p>
-            <div className="example-room__card">
-              {/* alt is empty because the name beside the picture already says what it is */}
-              <img className="example-room__picture" src={asset(EXAMPLE_ROOM.picture)} alt="" />
-              <div className="example-room__words">
-                <h3 id="example-room-title">{EXAMPLE_ROOM.name}</h3>
-                <p className="example-room__size">{formatRoom(EXAMPLE_ROOM.size)}</p>
-                <p>We’ve furnished this room based on a photo from the sample moodboard. You can always change it later.</p>
+            <p className="example-room__lead" id="example-room-title">
+              Or start from an example
+            </p>
+            {examples.map((example) => (
+              <div key={example.id} className="example-room__card">
+                {/* A photo if the example has one, or a small plan drawn from the room itself.
+                    alt is empty because the name beside the picture already says what it is. */}
+                {example.picture ? (
+                  <img className="example-room__picture" src={asset(example.picture)} alt="" />
+                ) : (
+                  <span className="example-room__picture">
+                    <MiniPlan room={example.room.size} pieces={example.room.pieces} />
+                  </span>
+                )}
+                <div className="example-room__words">
+                  <h3>{example.name}</h3>
+                  <p className="example-room__size">
+                    {formatRoom(example.room.size)}, {example.room.pieces.length} pieces
+                  </p>
+                  <p>{example.words}</p>
+                </div>
+                <Button variant="secondary" size="sm" aria-label={`Open ${example.name}`} onClick={() => onUseExample(example.id)}>
+                  Open
+                </Button>
               </div>
-            </div>
-            <Button variant="secondary" fill onClick={onUseExample}>
-              Open the example room
-            </Button>
+            ))}
           </section>
         )}
       </form>

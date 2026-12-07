@@ -986,6 +986,42 @@ project continues.
   10, and that Realistic is off at the start. `shoot7.py`, `shoot43.py` and both logic checks
   pass. Not checked on a real graphics card. The hosted test link still has the old pictures.
 
+### An apartment with its own outline, a floor plan you trace, and two more example rooms (7 Dec, 12:40 am)
+
+- **What I asked.** The app should mainly support apartments that are not perfect rectangles and
+  can follow a picture of a floor plan. An apartment should be able to hold sub-rooms such as a
+  bathroom. I also asked for more example rooms: a living room with a great deal of furniture,
+  and a college apartment. I chose right-angle walls, tracing over the picture, and areas inside
+  one plan, and asked for a first version today.
+- **Outline.** A room can have `shape`, the corners of its outline. Every wall meets the next at
+  a right angle, so it can be an L, a T, or have notches. The corners are stored as fractions of
+  the room's width and length, so the size arrows and the room dialog still work and the shape
+  stretches with them. The floor is cut to the outline in all three views and the area shown is
+  the real floor area. The room dialog has Back to a rectangle.
+- **Inner walls and areas.** `inner` is a list of walls inside the outline and `areas` is a list
+  of names with a spot each (Bathroom, Bedroom). A doorway is a gap left between two inner walls.
+  From outside the inner walls and the walls round a missing corner are low rims, and inside they
+  stand at full height. The area names are written on the plan.
+- **Fit.** A piece that stands over a missing corner or across an inner wall reads Blocked, and
+  the walkway check in the room score treats both as closed.
+- **Tracing.** Trace a floor plan (in the room dialog and the welcome) takes your own picture or
+  the sample plan. You click the corners of the outline, then the ends of each inner wall, then
+  name the areas, and type how wide the whole apartment is. A click is pulled onto a corner or
+  wall end that is already close by, so an inner wall ends exactly on the outline. It replaces
+  the old dialog that read rooms found by the Python script.
+- **Examples.** The room dialog lists three examples, each with an Open button. Full living room
+  has 33 pieces. College apartment is an L-shaped studio with a bedroom corner and a bathroom.
+  The two new ones show a small plan drawn from the room itself (`MiniPlan.jsx`).
+- **What it does not do yet.** Slanted walls. Doors and windows on inner walls or on the walls
+  round a missing corner (they stay on the four outer walls, and one that would sit beside a
+  missing corner is taken off when a plan is traced). Finding the walls in a picture by itself.
+  Bathroom fixtures in the catalog. Wall decor on an inner wall.
+- **Checked.** `node tests/logic/check-examples.mjs` (every piece of both examples reads Fits, a
+  sofa over the missing corner and across the bathroom wall reads Blocked, traced corners).
+  `tests/headless/shoot-trace.py` traces an L over the sample plan in a headless browser and
+  saves it. The older tests still pass. I looked at the plan, 3D and Inside pictures of both
+  examples from software graphics only.
+
 ## Components
 
 | Component | What it does |
@@ -1010,7 +1046,8 @@ project continues.
 | `RoomTabs` | The row under the top bar: the home's name, one tab per room, and + to add one. |
 | `SurfacesMenu` | The floor, walls and windows button and its panel: oak or your photo, paint or your photo, and a card per window and per door. |
 | `PhotoStraighten` | Dialog for a floor or wall photo: drag four corners onto a rectangle and type its size. |
-| `PlanRooms` | Dialog that takes the room's size from a floor plan: pick a room, type one length. |
+| `PlanTrace` | Dialog for tracing an apartment over a floor plan picture: outline, inner walls, areas, and one known length. |
+| `MiniPlan` | A small plan of a room (outline, inner walls, furniture boxes) drawn as SVG, for the example cards. |
 | `FoundFurniture` | Dialog listing the furniture found in a photo of your room, to keep or drop. |
 | `FengShuiCard` | The room score as a ring on the stage, and the checks behind it. |
 | `PiecePanel` | Right-hand panel for the selected piece: fit, actions, size, position, shop link. |

@@ -9,6 +9,7 @@ import { onAuthStateChanged, signOut } from 'firebase/auth';
 import AuthPage from './pages/AuthPage.jsx';
 import Workspace from './pages/Workspace.jsx';
 import { exampleRoom } from './data/exampleRoom.js';
+import { makeExample } from './data/examples.js';
 import { SAMPLE_MOODBOARD } from './data/moodboard.js';
 import { auth, isFirebaseReady } from './firebase.js';
 import { DEFAULT_LIGHTING } from './lib/light.js';
@@ -225,10 +226,10 @@ function App() {
     setActiveRoomId(added.id);
   }
 
-  // "Open the example room" in the add-room dialog: add the furnished example
-  // (data/exampleRoom.js) as one more room in this home and open it.
-  function handleAddExampleRoom() {
-    const added = exampleRoom();
+  // An example was opened in the add-room dialog: add it (data/examples.js, by its
+  // id) as one more room in this home and open it.
+  function handleAddExampleRoom(id) {
+    const added = makeExample(id);
     setRooms([...rooms, added]);
     setActiveRoomId(added.id);
   }

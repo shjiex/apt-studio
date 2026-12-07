@@ -4401,3 +4401,86 @@ a.btn {
     transform: none;
   }
 }
+
+/* ---------- tracing a floor plan ---------- */
+/* The drawing lies exactly over the picture (see .found__photo svg). Its lines keep
+   the same thickness on screen whatever size the picture is, which is what
+   vector-effect does. */
+.trace__picture {
+  box-shadow: 0 0 0 1px var(--line);
+  background: var(--white);
+}
+
+.trace__picture svg {
+  cursor: crosshair;
+}
+
+.trace__outline {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.trace__outline.is-closed {
+  fill: rgba(255, 224, 58, 0.35);
+}
+
+.trace__wall {
+  stroke: var(--danger);
+  stroke-width: 3px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.trace__corner {
+  fill: var(--ink);
+  stroke: var(--white);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* the first corner is the one to click to close the outline, so it stands out */
+.trace__corner.is-first {
+  fill: var(--danger);
+}
+
+.trace__area {
+  fill: var(--ink);
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: var(--white);
+  stroke-width: 4px;
+  pointer-events: none;
+}
+
+/* "Choose a picture" is a label styled as a button; the real file input is hidden inside it. */
+.trace__file {
+  cursor: pointer;
+}
+
+.trace__file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.trace__kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.trace__kind {
+  background: var(--grey);
+  border-radius: 999px;
+}
+
+.trace__kind.is-current {
+  background: var(--ink);
+  color: var(--white);
+}

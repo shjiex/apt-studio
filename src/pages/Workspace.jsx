@@ -6,7 +6,7 @@ import Button from '../components/Button.jsx';
 import AccountButton from '../components/AccountButton.jsx';
 import PiecePanel from '../components/PiecePanel.jsx';
 import PinterestImport from '../components/PinterestImport.jsx';
-import PlanRooms from '../components/PlanRooms.jsx';
+import PlanTrace from '../components/PlanTrace.jsx';
 import PreviewPanel from '../components/PreviewPanel.jsx';
 import RoomSetup from '../components/RoomSetup.jsx';
 import RoomTabs from '../components/RoomTabs.jsx';
@@ -18,7 +18,8 @@ import { PreferencesMenu, SettingsMenu } from '../components/TopMenus.jsx';
 import TabBar from '../components/TabBar.jsx';
 import UndoToast from '../components/UndoToast.jsx';
 import { CATALOG, getItem, setPinItems, sizeOf } from '../data/catalog.js';
-import { clampToRoom, findOpenSpot, getFit, snapToRoom } from '../lib/room.js';
+import { clampToRoom, doorOpening, findOpenSpot, getFit, openingOf, snapToRoom } from '../lib/room.js';
+import { overGap, wallGaps } from '../lib/shape.js';
 import { asset } from '../lib/paths.js';
 import { bulbOf, fixedLightPoints, getSun, lightOutput } from '../lib/light.js';
 
@@ -394,6 +395,20 @@ function Workspace({
     setIsPickingPlan(false);
   }
 
+  // A traced floor plan was saved: `traced` has the size and also the outline, the
+  // inner walls and the areas. A window or door that would now sit over a stretch
+  // of wall that is not there (beside a missing corner) is taken off.
+  function handleSavePlan(traced) {
+    const next = { ...room, ...traced };
+    const stays = (opening, see) => !overGap(see(opening, next), wallGaps(opening.wall, next));
+    handleSaveSize({
+      ...traced,
+      windows: room.windows.filter((win) => stays(win, openingOf)),
+      doors: room.doors.filter((door) => stays(door, doorOpening)),
+    });
+    setToast({ key: Date.now(), text: 'Floor plan traced' });
+  }
+
   // The room dialog was saved: `details` is { name, kind, size }.
   function handleSaveRoom(details) {
     onRenameRoom(activeRoomId, details.name, details.kind);
@@ -410,10 +425,10 @@ function Workspace({
     setToast({ key: Date.now(), text: `${details.name} added` });
   }
 
-  // "Open the example room" in that dialog: add the furnished example and open it.
-  // Like a new room, it starts with nothing selected and nothing to undo.
-  function handleUseExample() {
-    onAddExampleRoom();
+  // An example's Open button in that dialog: add that furnished example (`id` says
+  // which) and open it. Like a new room, it starts with nothing selected and nothing to undo.
+  function handleUseExample(id) {
+    onAddExampleRoom(id);
     setIsAddingRoom(false);
     setSelectedId(null);
     setPast([]);
@@ -741,7 +756,7 @@ function Workspace({
       {isTouring && !isWelcoming && !isPickingPlan && <Tips onDone={finishTour} />}
 
       {isFinding && <FoundFurniture onAdd={handleAddExisting} onClose={() => setIsFinding(false)} />}
-      {isPickingPlan && <PlanRooms room={room} units={units} onSave={handleSaveSize} onClose={() => setIsPickingPlan(false)} />}
+      {isPickingPlan && <PlanTrace room={room} units={units} onSave={handleSavePlan} onClose={() => setIsPickingPlan(false)} />}
 
       {isEditingRoom && (
         <RoomSetup
@@ -754,6 +769,8 @@ function Workspace({
             setIsPickingPlan(true);
           }}
           onRemove={rooms.length > 1 ? handleDeleteRoom : null}
+          // take the traced outline, inner walls and areas off again
+          onPlain={() => handleSaveSize({ shape: null, inner: [], areas: [] })}
         />
       )}
 
