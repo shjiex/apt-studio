@@ -991,6 +991,12 @@ project continues.
   account. The file itself stays out of the repository.
 - **If the secret is removed.** The step writes nothing and the site works as before,
   without accounts.
+- **How it was checked.** On the live site, a test in Chrome signed up a throwaway account,
+  added an armchair and saw "Your home is saved to this account". A second browser with
+  nothing stored logged in and got the armchair back about 2 seconds after Log in. The test
+  account and its documents were deleted afterwards. The browser reports a 404 for the
+  `/login` and `/signup` addresses. That is expected, because GitHub Pages serves the app
+  there from its 404 page.
 
 ## Components
 
