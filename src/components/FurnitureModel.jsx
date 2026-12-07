@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import GlbModel from './GlbModel.jsx';
 
 // Furniture in the room. If the catalog entry has a real 3D model file, that is
@@ -13,21 +13,37 @@ const DARK = '#2B2B29';
 const MUTED = '#D8D7D2';
 const MUTED_DARK = '#C4C3BE';
 
+// The finish chosen in the piece panel ('matte', 'gloss', 'metal' or nothing).
+// It is shared through a context so every box and cylinder of a stand-in shape
+// can read it without each one being handed it by name.
+const FinishContext = createContext(null);
+
+// How rough and how metal a surface is for each finish. Shiny finishes also turn
+// the room's dim surroundings up, so the shine can be seen.
+function finishLook(finish) {
+  if (finish === 'matte') return { roughness: 1, metalness: 0, envMapIntensity: 1 };
+  if (finish === 'gloss') return { roughness: 0.12, metalness: 0, envMapIntensity: 3 };
+  if (finish === 'metal') return { roughness: 0.3, metalness: 1, envMapIntensity: 3 };
+  return { roughness: 0.85, metalness: 0, envMapIntensity: 1 };
+}
+
 function Box({ size, position, color }) {
+  const look = finishLook(useContext(FinishContext));
   return (
     <mesh position={position} castShadow receiveShadow>
       <boxGeometry args={size} />
-      <meshStandardMaterial color={color} roughness={0.85} />
+      <meshStandardMaterial color={color} {...look} />
     </mesh>
   );
 }
 
 // radiusTop, radiusBottom and height, like a tin can or a lamp shade.
 function Cylinder({ radiusTop, radiusBottom, height, position, color }) {
+  const look = finishLook(useContext(FinishContext));
   return (
     <mesh position={position} castShadow receiveShadow>
       <cylinderGeometry args={[radiusTop, radiusBottom, height, 32]} />
-      <meshStandardMaterial color={color} roughness={0.85} />
+      <meshStandardMaterial color={color} {...look} />
     </mesh>
   );
 }
@@ -63,7 +79,12 @@ function FurnitureModel({ type, size, color, muted, model, tint, finish }) {
   const [hasFailed, setHasFailed] = useState(false);
 
   if (!model || hasFailed) {
-    return <SimpleModel type={type} size={size} color={tint || color} muted={muted} />;
+    // A grey piece you already own keeps its plain look, so the finish is left out.
+    return (
+      <FinishContext.Provider value={muted ? null : finish}>
+        <SimpleModel type={type} size={size} color={tint || color} muted={muted} />
+      </FinishContext.Provider>
+    );
   }
 
   return (

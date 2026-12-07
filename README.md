@@ -954,6 +954,38 @@ project continues.
   `npm run build` passes. The glass contrast was not measured again, because the panel uses
   only parts that were already on glass.
 
+### Glass on every surface, finishes on every piece, any angle, and tiles that show their size (7 Dec, 12:10 am)
+
+- **What I asked.** Every component should use the Liquid Glass look. Finishes should work on
+  every 3D model. The top light should not be visible. Realistic takes too long, so it should
+  start off. The tile pictures for different sizes of one piece should look different. A piece
+  should turn to any angle, where before it turned a quarter at a time. A furniture tile
+  should lift a little on hover, as it did before.
+- **Glass.** The sections beside the room, the furniture card, the dialogs, the tips, the
+  login card and the white buttons inside them use the same glass as the controls on the
+  room. A dialog's glass is thicker because it sits over the darkened app, and its grey labels
+  turn ink. With see-through support missing, or with less transparency or more contrast
+  asked for, each one goes back to solid white.
+- **Finishes.** Matte, Gloss and Metal now show on the pieces built from simple shapes
+  (a bench, a round table, a bar stool, wall decor), which ignored them before. On model
+  files the shiny finishes turn the room's dim surroundings up for that piece, so Gloss and
+  Metal can be told apart from As made.
+- **Ceiling light.** It still lights the room. Its glowing disc is no longer drawn. Wall
+  lights and LED strips keep their dot.
+- **Realistic.** It starts off in the Inside view. The Realistic button turns it on.
+- **Tile pictures.** A piece that comes in several sizes has one picture per size, drawn from
+  its own model at its own size by `pipeline/render_tiles.py`. The sizes of one piece share a
+  zoom, softened by a square root so the smallest is still easy to see.
+- **Any angle.** The Turned field takes any whole number of degrees. The Rotate button still
+  turns a quarter. For the fit checks a piece at an angle counts as the smallest box, lined up
+  with the walls, that holds it, so it is given a little more room than it needs.
+- **Hover.** The coloured square of a furniture tile rises 4 px and keeps its small lean.
+- **Checked.** `tests/headless/shoot-glass.py` measures the words on the new glass: 5.27 to 1
+  for the grey tab name on the side section, 11.94 to 1 at the lowest for a dialog over black,
+  18.68 to 1 on the login card. It also turns a sofa to 45 degrees, checks that 370 wraps to
+  10, and that Realistic is off at the start. `shoot7.py`, `shoot43.py` and both logic checks
+  pass. Not checked on a real graphics card. The hosted test link still has the old pictures.
+
 ## Components
 
 | Component | What it does |

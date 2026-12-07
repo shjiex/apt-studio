@@ -69,9 +69,9 @@ function Workspace({
   const [pinModels, setPinModels] = useState([]); // furniture made from moodboard images
   const [isReady, setIsReady] = useState(false); // has the list of those models been read?
   const [view, setView] = useState('2d');
-  // Is the realistic picture on? It only draws in the inside view, and it is on from
-  // the start, so stepping inside sharpens into the realistic picture by itself.
-  const [realistic, setRealistic] = useState(true);
+  // Is the realistic picture on? It only draws in the inside view, and it starts off,
+  // because it takes a while to clear up. The Realistic button inside turns it on.
+  const [realistic, setRealistic] = useState(false);
   const [passes, setPasses] = useState(0); // how many passes the realistic picture has averaged
   const [brightness, setBrightness] = useState(1); // the person's lighter / darker setting for the realistic picture
   const [isEditingRoom, setIsEditingRoom] = useState(false);

@@ -457,6 +457,12 @@ My direction: "clean up the commits, not sure why there are 10k" and then "remov
 
 My direction: "the lighting panel is extremely tight; it should adhere to the same design system that designed the floor and walls panel". The assistant compared screenshots of the two panels, rebuilt the lighting panel from the same cards, folds and choice rows, and checked each control in a headless browser.
 
+### Glass on every surface, finishes on every piece, any angle, and tiles that show their size (7 Dec, 12:10 am), AI-generated
+
+- Changed: `styles/app.css`, `components/GlbModel.jsx`, `components/FurnitureModel.jsx`, `components/Room3D.jsx`, `components/PiecePanel.jsx`, `pages/Workspace.jsx`, `lib/room.js`, `lib/fengshui.js`, `data/catalog.js`, `pipeline/tiles.jsx`, `pipeline/render_tiles.py`, the pictures in `public/furniture/`, and the new `tests/headless/shoot-glass.py`.
+
+My direction: "all components should use the Liquid Glass look, finishes should actually work (because they don't on all 3d models), the top light shouldn't be visible, when viewing the 3d render from above, remove the realistic part because it takes way too long, have the images for different sizes of furniture actually look different as well", then "users should also be able to rotate items in specific angles rather than just 90 degrees" and "change the hover state so that on hover of furniture it lifts up a little bit like it did before". The assistant asked which change I meant for Realistic and I chose off by default in the Inside view. It made the changes, drew the new tile pictures with the project's own tile script, and measured the contrast of the new glass in a headless browser.
+
 ## Chat transcript
 
 TODO: paste the share link or exported transcript of the Claude conversation here.

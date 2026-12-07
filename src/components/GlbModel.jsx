@@ -32,17 +32,30 @@ function GlbModel({ url, size, muted, tint, finish, onReady, onFail }) {
             // The colour is multiplied into the model's own picture, so wood grain
             // and fabric weave stay visible under the new colour.
             if (tint) part.material.color = new THREE.Color(tint);
+            if (finish) {
+              // Many models have a picture that says how rough or how metal each spot is.
+              // three.js multiplies that picture with the numbers below, so a picture
+              // that says "no metal" would cancel the Metal finish. Taking the two
+              // pictures off lets the chosen finish show on every model.
+              part.material.roughnessMap = null;
+              part.material.metalnessMap = null;
+              part.material.needsUpdate = true;
+            }
             if (finish === 'matte') {
               part.material.roughness = 1;
               part.material.metalness = 0;
             }
             if (finish === 'gloss') {
-              part.material.roughness = 0.2;
+              part.material.roughness = 0.12;
               part.material.metalness = 0;
+              // A shiny surface shows the room around it. The room's surroundings are
+              // kept dim, so they are turned up for this piece or the shine is lost.
+              part.material.envMapIntensity = 3;
             }
             if (finish === 'metal') {
-              part.material.roughness = 0.35;
-              part.material.metalness = 0.9;
+              part.material.roughness = 0.3;
+              part.material.metalness = 1;
+              part.material.envMapIntensity = 3;
             }
           }
           if (muted) {

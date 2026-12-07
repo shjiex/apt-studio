@@ -24,7 +24,9 @@ function kindOf(piece) {
 // Which way the front of a piece points: x is across the room, z is toward the front.
 // Turned 0 degrees a piece faces the front of the room, so its back is to the back wall.
 function frontOf(piece) {
-  const angle = (piece.rotation * Math.PI) / 180;
+  // A piece at an angle counts as facing the nearest of the four straight directions.
+  const quarter = Math.round(piece.rotation / 90) * 90;
+  const angle = (quarter * Math.PI) / 180;
   return { x: Math.round(-Math.sin(angle)), z: Math.round(Math.cos(angle)) };
 }
 

@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import FurnitureModel from '../src/components/FurnitureModel.jsx';
-import { CATEGORY_COLORS, getItem } from '../src/data/catalog.js';
+import { CATALOG, CATEGORY_COLORS, getItem } from '../src/data/catalog.js';
 
 // Which piece to draw comes from the address: tiles.html?type=wall_art
 const type = new URLSearchParams(window.location.search).get('type');
@@ -24,9 +24,17 @@ function Aim() {
     camera.position.set(Math.sin(turn) * Math.cos(lift) * 10, h / 2 + Math.sin(lift) * 10, Math.cos(turn) * Math.cos(lift) * 10);
     camera.lookAt(0, h / 2, 0);
     // the widest the piece can look from this angle, in metres, fitted into 250 of the 320 pixels
-    const across = Math.hypot(w, d);
-    const tall = h + d * 0.4;
-    camera.zoom = 250 / Math.max(across, tall);
+    // A piece that comes in several sizes (a loveseat, a sofa, a three seat sofa) is
+    // drawn at one shared zoom, fitted to the biggest of them. So the small one looks
+    // small and the big one looks big when their tiles sit side by side.
+    const base = item.baseType || item.type;
+    const family = CATALOG.filter((entry) => (entry.baseType || entry.type) === base);
+    const reach = family.map((entry) => Math.max(Math.hypot(entry.size.w, entry.size.d), entry.size.h + entry.size.d * 0.4));
+    const own = Math.max(Math.hypot(w, d), h + d * 0.4);
+    const biggest = Math.max(...reach);
+    // The square root softens the difference: a piece a quarter the size of its
+    // biggest relative is drawn half as big, so a small plant is still easy to see.
+    camera.zoom = (250 / own) * Math.sqrt(own / biggest);
     camera.updateProjectionMatrix();
     window.tileReady = true; // render_tiles.py waits for this
   }, [camera, gl, scene]);

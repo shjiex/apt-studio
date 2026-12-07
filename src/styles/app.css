@@ -4305,3 +4305,99 @@ a.btn {
 .light__fixed .light__facts div {
   background: var(--white);
 }
+
+/* ================= round of 6 Dec: glass on every surface ================= */
+/* Until now the glass was on the controls over the room, the top bar and the cards
+   that open over the room. The sections beside the room, the dialogs, the login card
+   and the white buttons inside them were flat white. They use the same glass now:
+   the top-to-bottom sheen, the rim that is bright on the top left, and a blur of
+   whatever is behind.
+   The sections sit over the light page, so they use the page glass (--glass-fill-page).
+   A dialog sits over the darkened app, so its glass is thicker (--glass-fill-dialog)
+   and every grey label inside it turns ink, the same rule as the glass on the room.
+   The numbers are in tests/headless/shoot-glass.py. */
+:root {
+  --glass-fill-dialog: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.8) 100%);
+  --glass-filter-dialog: blur(18px) saturate(1.6) brightness(1.2);
+  /* a pale well for fields and small buttons that sit on a glass section */
+  --glass-well: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.6) 100%);
+}
+
+.panel,
+.auth__card {
+  background: var(--glass-fill-page);
+  -webkit-backdrop-filter: var(--glass-filter-page);
+  backdrop-filter: var(--glass-filter-page);
+  box-shadow: var(--glass-edge);
+}
+
+.dialog,
+.tip {
+  background: var(--glass-fill-dialog);
+  -webkit-backdrop-filter: var(--glass-filter-dialog);
+  backdrop-filter: var(--glass-filter-dialog);
+  box-shadow: var(--glass-edge);
+  --ink-muted: var(--ink);
+}
+
+/* White buttons inside a glass section or dialog become small panes of the same glass. */
+.panel .btn--white,
+.dialog .btn--white,
+.auth__card .btn--white {
+  background: var(--glass-well);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.9),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.4),
+    0 1px 2px rgba(15, 15, 13, 0.08);
+}
+
+.panel .btn--white:hover:not(:disabled),
+.dialog .btn--white:hover:not(:disabled),
+.auth__card .btn--white:hover:not(:disabled) {
+  background: var(--white);
+}
+
+/* The furniture tiles get the lit rim, so they read as panes set into the section. */
+.tile__face {
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.55),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* Without see-through support, or when the person asks for less transparency or more
+   contrast, every one of these goes back to solid white. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .panel,
+  .auth__card,
+  .dialog,
+  .tip {
+    background: var(--white);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .panel,
+  .auth__card,
+  .dialog,
+  .tip,
+  .panel .btn--white,
+  .dialog .btn--white,
+  .auth__card .btn--white {
+    background: var(--white);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ---------- a furniture tile lifts under the pointer ---------- */
+/* The coloured square rises a few pixels and keeps its small lean, so the tile
+   you are about to pick stands out from its neighbours. */
+.tile:hover .tile__face {
+  transform: translateY(-4px) rotate(calc(var(--tilt, 4deg) * 0.55));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile:hover .tile__face {
+    transform: none;
+  }
+}

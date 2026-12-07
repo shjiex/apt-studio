@@ -5,7 +5,7 @@ import Icon from './Icon.jsx';
 import Segmented from './Segmented.jsx';
 import { SiteIcon, formatPrice, siteOf } from './ShopList.jsx';
 import { getItem, sizeOf } from '../data/catalog.js';
-import { getWallDistances } from '../lib/room.js';
+import { getFootprint, getWallDistances } from '../lib/room.js';
 import { asset } from '../lib/paths.js';
 import { BulbSliders } from './LightingPanel.jsx';
 import { bulbOf } from '../lib/light.js';
@@ -79,8 +79,6 @@ function PiecePanel({ piece, room, fit, units, lighting, onLightingChange, onRot
   const unit = smallUnit(units);
   // How far the piece stands from the left wall and from the back wall, in metres.
   const gaps = getWallDistances(piece, room);
-  // Is the piece lying across (turned 90 or 270)? Then its width runs front to back.
-  const isTurned = piece.rotation === 90 || piece.rotation === 270;
 
   // Lamps only: this lamp's bulb, and how to change it without touching the other lamps.
   const isLamp = (item.baseType || piece.type) === 'lamp';
@@ -98,11 +96,11 @@ function PiecePanel({ piece, room, fit, units, lighting, onLightingChange, onRot
   // Move the piece so its left edge is `typed` from the left wall. x is counted from
   // the middle of the room, so: left wall + the gap + half the piece's width.
   function setFromLeft(typed) {
-    const across = isTurned ? size.d : size.w;
+    const across = getFootprint(piece).w; // how wide the piece is as it stands, turned or not
     onChange(piece.id, { x: -room.width / 2 + fromSmall(typed, units) + across / 2 });
   }
   function setFromBack(typed) {
-    const deep = isTurned ? size.w : size.d;
+    const deep = getFootprint(piece).d;
     onChange(piece.id, { z: -room.length / 2 + fromSmall(typed, units) + deep / 2 });
   }
 
@@ -185,8 +183,9 @@ function PiecePanel({ piece, room, fit, units, lighting, onLightingChange, onRot
             value={piece.rotation}
             unit="°"
             allowZero
-            // a quarter turn at a time: what is typed is rounded to 0, 90, 180 or 270
-            onCommit={(typed) => onChange(piece.id, { rotation: (Math.round(typed / 90) * 90) % 360 })}
+            // any whole number of degrees: 45 turns the piece to face a corner.
+            // 360 and more wrap round, so 370 is the same as 10.
+            onCommit={(typed) => onChange(piece.id, { rotation: Math.round(typed) % 360 })}
           />
         </div>
       </div>

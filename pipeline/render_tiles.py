@@ -7,7 +7,8 @@ Those pieces have no Blender model, so their picture is taken from the app's own
     python3 pipeline/render_tiles.py  (in another)
 
 It writes public/furniture/<type>.png, 320 by 320 with a see-through background,
-for every catalog entry that has no `model`.
+for every catalog entry that has no `model`, and for every size of a piece that
+comes in several sizes.
 """
 import re
 import sys
@@ -18,9 +19,15 @@ ROOT = Path(__file__).resolve().parent.parent
 PORT = sys.argv[1] if len(sys.argv) > 1 else "5199"
 CHROME = sys.argv[2] if len(sys.argv) > 2 else None  # path to Chrome, if Playwright's own is not installed
 
-# The entries without a model file are the ones built from shapes.
+# Two kinds of entry get their picture here. The ones without a model file are built
+# from shapes. The ones that come in several sizes (a sofa and a loveseat share one
+# model, stretched) get a picture each, so their tiles do not all look the same.
 catalog = (ROOT / "src/data/catalog.js").read_text()
-types = [m.group(1) for m in re.finditer(r"\{ type: '(\w+)',[^\n]*\},", catalog) if "model:" not in m.group(0)]
+lines = [m.group(0) for m in re.finditer(r"\{ type: '(\w+)',[^\n]*\},", catalog)]
+kind_of = lambda line: re.search(r"type: '(\w+)'", line).group(1)
+base_of = lambda line: (re.search(r"baseType: '(\w+)'", line) or re.search(r"type: '(\w+)'", line)).group(1)
+sized = {base_of(line) for line in lines if "baseType:" in line}
+types = [kind_of(line) for line in lines if "model:" not in line or base_of(line) in sized]
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=CHROME, args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
@@ -28,7 +35,7 @@ with sync_playwright() as p:
     for kind in types:
         page.goto(f"http://localhost:{PORT}/pipeline/tiles.html?type={kind}")
         page.wait_for_function("window.tileReady === true")
-        page.wait_for_timeout(700)  # a moment for the first frames to be drawn
+        page.wait_for_timeout(2500)  # a moment for a model file to load and the first frames to be drawn
         page.locator("canvas").screenshot(path=str(ROOT / "public/furniture" / f"{kind}.png"), omit_background=True)
         print("saved", kind)
     browser.close()

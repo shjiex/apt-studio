@@ -1186,10 +1186,14 @@ function Scene({ room, roomId, startView, pieces, selectedId, view, showGrid, zo
                 shadow-mapSize={[512, 512]}
                 shadow-bias={-0.002}
               />
-              <mesh userData={{ helper: true }} position={[0, light.kind === 'ceiling' ? 0.06 : 0, 0]}>
-                {light.kind === 'ceiling' ? <cylinderGeometry args={[0.16, 0.16, 0.03, 32]} /> : <sphereGeometry args={[0.05, 16, 12]} />}
-                <meshBasicMaterial color={kelvinToColor(light.kelvin)} />
-              </mesh>
+              {/* A ceiling light shines but is not drawn: its disc sat in the way when
+                  you looked at the room from above. Wall lights and strips keep their dot. */}
+              {light.kind !== 'ceiling' && (
+                <mesh userData={{ helper: true }}>
+                  <sphereGeometry args={[0.05, 16, 12]} />
+                  <meshBasicMaterial color={kelvinToColor(light.kelvin)} />
+                </mesh>
+              )}
             </group>
           ));
         })}

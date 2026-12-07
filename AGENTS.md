@@ -363,6 +363,18 @@ Each stream owns its files. Three files are shared and collide easily: `src/styl
 
 The owner is working on the interface in Figma at the same time. Before changing how a screen looks, read his newest comments on the file.
 
+## What changed on 7 Dec (read this first)
+
+Branch `glass-everywhere`, cut from `main` at `dfb2509`. `main` was not moved.
+
+- **Glass.** `.panel`, `.auth__card`, `.dialog` and `.tip` are glass (the last block of `app.css`). New tokens: `--glass-fill-dialog`, `--glass-filter-dialog`, `--glass-well`. Dialogs are no longer solid white; inside a dialog `--ink-muted` is ink. `tests/headless/shoot-glass.py` measures them.
+- **Finishes.** `FinishContext` in `FurnitureModel.jsx` hands the finish to every `Box` and `Cylinder` of a shape piece. `GlbModel.jsx` sets `envMapIntensity` to 3 for Gloss and Metal.
+- **Ceiling light.** No mesh is drawn for it in `Room3D.jsx`. The point light is unchanged.
+- **Realistic.** `realistic` in `Workspace.jsx` starts `false`.
+- **Tile pictures.** Every entry with `baseType` has its own `/furniture/<type>.png`. `render_tiles.py` now also draws every size of a piece that comes in several sizes, from the model file. The hosted demo's `src/demoFiles.json` does not list the new pictures.
+- **Any angle.** `piece.rotation` is any whole number of degrees from 0 to 359. `getFootprint` in `lib/room.js` returns the wall-aligned box around the turned piece. `frontOf` in `lib/fengshui.js` uses the nearest quarter turn.
+- **Hover.** `.tile:hover .tile__face` rises 4 px.
+
 ## What changed on 23 Nov (read this before the older sections)
 
 The workspace was laid out again from the owner's Figma frame 216:4506. Where an older section disagrees with this one, this one is right.

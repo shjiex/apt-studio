@@ -163,11 +163,20 @@ export function wallBlocks(length, height, openings, extra) {
   return blocks;
 }
 
-// A piece turned 90 or 270 degrees swaps its width and depth.
+// The floor a piece takes up, as a box that lines up with the walls.
+// A piece can be turned to any angle. Turned 90 or 270 degrees its width and depth
+// swap. At an angle in between, the box is the smallest one that holds the turned
+// piece: a sofa at 45 degrees takes up a square from corner to corner. The fit
+// checks use this box, so a piece at an angle is given a little more room than it
+// strictly needs, never less.
 export function getFootprint(piece) {
   const { w, d } = sizeOf(piece);
-  const turned = piece.rotation === 90 || piece.rotation === 270;
-  return turned ? { w: d, d: w } : { w, d };
+  const angle = ((piece.rotation || 0) * Math.PI) / 180;
+  // Rounded to the millimetre, so a quarter turn gives exactly the swapped sizes.
+  const round = (metres) => Math.round(metres * 1000) / 1000;
+  const cos = Math.abs(Math.cos(angle));
+  const sin = Math.abs(Math.sin(angle));
+  return { w: round(w * cos + d * sin), d: round(w * sin + d * cos) };
 }
 
 // Put a piece that hangs on a wall (a print, a mirror) flat against the wall it is
