@@ -2,9 +2,13 @@
 
 This file is required by the HCDE 438 AI and LLM use policy. Keep it up to date at every milestone.
 
-## Tool
+## HCDE 438 final project
 
-Claude (Anthropic), used as a coding agent, directed and reviewed by me.
+I started Apt Studio with a question I had about planning an apartment. If I liked a couch in a photo, how could I tell whether it would fit in my room and still leave enough space to walk around it? I sketched the room and moodboard side by side in Figma and used Claude to turn my designs and feedback into a working React app. Claude wrote the application code, including the Three.js room, the Pinterest board importer and the Firebase sign-in and saving logic. I also used Claude to write tests and Blender scripts for the furniture models. I used TRELLIS to make the navy couch model from a sample photo.
+
+I decided which interactions to change as I tried the app and watched my dad use it. When he wanted to rotate the bed, he looked at the bed itself. Later I had to show him where to remove a rug. I asked Claude to put Rotate and Remove directly on the selected piece and kept the measurements in the side panel.
+
+I used ChatGPT for research and feedback on the design. I recorded my narration and the screen demos myself and used Codex to edit the video in CapCut. The [final demo notes](#final-demo) describe the editing and writing help I used.
 
 ## Which portions were AI-generated
 
@@ -475,17 +479,29 @@ My direction: "is the firebase set up? i want to be able to create accounts and 
 
 My direction: "use the github secret and commit and push. i added the domain". The assistant stored the keys file as a repository secret with the GitHub command line, added a workflow step that writes it into `src/firebaseConfig.js` before the build, pushed, and checked sign-up on the live site.
 
-## Chat transcript
+<a id="final-demo"></a>
 
-TODO: paste the share link or exported transcript of the Claude conversation here.
+### Final demo (16 Dec, 9:32 pm), AI-generated
+
+I used ChatGPT and Codex to adapt an earlier walkthrough for class. I wanted someone furnishing a first apartment to see how the same couch looks on the floor plan and in 3D. Codex cut my recordings, added a title and on-screen explanations, and generated background music for the walkthrough. I used Otter to transcribe the feedback session with my dad. ChatGPT also drafted an optional voiceover and suggested how to show account saving on a second device. The voiceover draft is separate from my recorded narration.
+
+I used Codex to compare the demo with the assignment, help fill in the submission form and update this statement. Codex reran the room and account tests. The account tests use a stand-in for Firestore.
+
+## Chat transcript excerpts
+
+These are two of my requests during the video edit. The implementation notes above document my requests to Claude and the files it changed.
+
+> the first and second line should be ideally the same height or should break naturally
+
+> write me a voiceover script for the demo in my tone and tell me exactly what to record alongside it.
 
 ## Modifications I made to the AI output
 
-TODO: list every change you make by hand, with the file name. None yet.
+I revised the layout and visual styling in Figma and left comments for Claude to implement in the app. I also edited the caption styling in CapCut. The code revisions described above were made by Claude at my direction.
 
 ## What I can explain
 
-TODO: tick each file once you can explain it line by line.
+I use this checklist to review the generated code file by file.
 
 - [ ] `src/App.jsx` (data, auth listener, routes)
 - [ ] `src/pages/Workspace.jsx`, `src/pages/AuthPage.jsx`

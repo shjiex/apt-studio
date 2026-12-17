@@ -998,6 +998,10 @@ project continues.
   `/login` and `/signup` addresses. That is expected, because GitHub Pages serves the app
   there from its 404 page.
 
+### Final demo and AI use (16 Dec, 9:32 pm)
+
+The [AI use statement](ai-use.md) describes how I worked with Claude on the app and used ChatGPT and Codex to prepare the class demo. The room and account storage tests passed. The account tests use a stand-in for Firestore.
+
 ## Components
 
 | Component | What it does |
